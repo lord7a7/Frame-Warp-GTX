@@ -15,7 +15,26 @@ static bool test_get_timing(int &value)
 	value = saved_timing;
 	return true;
 }
+#ifdef FRAMEWARP_GTX
+static int saved_motion = -1, saved_tips = -1;
+static bool test_get_tips(int &value)
+{
+	if (saved_tips == -1) return false;
+	value = saved_tips;
+	return true;
+}
+static bool test_get_motion(int &value)
+{
+	if (saved_motion == -1) return false;
+	value = saved_motion;
+	return true;
+}
+#endif
 #include "test_addon.cpp"
+#ifdef FRAMEWARP_GTX
+#include "../gtx/MotionTest.h"
+#include "../gtx/CadenceTest.h"
+#endif
 #include "hud.h"
 #include "base_cap_tests.h"
 #include "spaced_2x_tests.h"
@@ -33,16 +52,27 @@ static void xyz(uint8_t *p, float x,float y,float z)
 }
 int main(int argc, char **argv)
 {
+	setvbuf(stdout, nullptr, _IONBF, 0);
 	assert(!g_move.load());
 	for (int saved : {-1, 1, -1, 1, 0})
 	{
 		test_movement = saved;
 		load_movement();
+#ifdef FRAMEWARP_GTX
+		assert(!g_move.load()); // This backend reprojects directions only.
+#else
 		assert(g_move.load() == (saved == 1));
+#endif
 	}
+#ifdef FRAMEWARP_GTX
+	assert(strstr(DESCRIPTION, "F10 toggles the warp") && strstr(DESCRIPTION, "No NVIDIA Latewarp runtime"));
+	assert(g_fg_test.load() == 0);
+	puts("PASS GTX rotation-only mode and standalone description");
+#else
 	assert(strstr(DESCRIPTION, "DLSS FRAME GENERATION IS ON IN CYBERPUNK"));
 	assert(g_fg_test.load() == 0);
 	puts("PASS Movement defaults off, honours saved choices and resets on missing key; in-game Frame Generation reminder");
+#endif
 	InitializeCriticalSection(&g_lock);
 	QueryPerformanceFrequency(&g_frequency);
 	QueryPerformanceCounter(&g_started);
@@ -50,6 +80,9 @@ int main(int argc, char **argv)
 	cap_tests::run();
 	test_spaced_2x();
 	test_turn_latency();
+#ifdef FRAMEWARP_GTX
+	test_generated_motion();
+#endif
 	if (argc == 2 && strcmp(argv[1], "--bench") == 0)
 		cap_tests::bench();
 	g_set_frame_camera=copy_camera;
@@ -75,6 +108,9 @@ int main(int argc, char **argv)
 	set_distance("-1", 0.f);
 	set_distance("100", 0.f);
 	set_distance("0.53", .53f);
+#ifdef FRAMEWARP_GTX
+	assert(g_gun_explicit.load() && weapon_reach(.5f, 0.f, true) == .5f);
+#endif
 	FILE *locked_file = _wfsopen(distance_file.c_str(), L"rb", _SH_DENYRW);
 	assert(locked_file);
 	load_viewmodel_distance();
@@ -83,6 +119,11 @@ int main(int argc, char **argv)
 	assert(std::filesystem::remove(distance_file));
 	load_viewmodel_distance();
 	assert(g_gun_metres.load() == .75f);
+#ifdef FRAMEWARP_GTX
+	assert(!g_gun_explicit.load() && std::abs(weapon_reach(.5f, 0.f, true) - .30f) < 1e-6f);
+	assert(std::abs(weapon_reach(.5f, 1.f, false) - .70f) < 1e-6f);
+	assert(weapon_reach(.5f, 0.f, false) == .5f);
+#endif
 	puts("PASS first-person viewmodel default, custom distance, opt-out, invalid, locked and removed overrides");
 	assert(!std::filesystem::exists(beside(AHEAD_FILE)));
 	assert(g_ahead_share.load()==.70f);
@@ -97,6 +138,9 @@ int main(int argc, char **argv)
 	load_ahead();
 	assert(g_ahead_share.load()==.53f);
 	set_ahead(.53f);
+	FILE *locked_ahead = _wfsopen(beside(AHEAD_FILE).c_str(), L"rb", _SH_DENYRW);
+	assert(locked_ahead && !load_ahead() && g_ahead_share.load()==.53f);
+	fclose(locked_ahead);
 	g_ahead_share.store(0);
 	load_ahead();
 	assert(g_ahead_share.load()==.53f);
@@ -235,4 +279,9 @@ int main(int argc, char **argv)
 	}
 	puts("PASS late matrix update preserves off-centre anchor");
 	test_hud();
+#ifdef FRAMEWARP_GTX
+	test_gate_recovery();
+	if (argc == 2 && strcmp(argv[1], "--gpu-motion") == 0)
+		test_cadence_gpu();
+#endif
 }

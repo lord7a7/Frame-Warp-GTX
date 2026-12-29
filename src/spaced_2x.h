@@ -38,12 +38,22 @@ struct Tracker
 	uint64_t last_us = 0, gap = 0;
 	uint32_t marker = 0;
 	unsigned seen = 0;
+	uint64_t frame_gap = 0;
 
 	Picture observe(uint32_t index, uint64_t us)
 	{
 		const uint32_t advance = index - marker;
 		const uint64_t dt = us - last_us;
-		if (!seen || us <= last_us || dt > 60000 || advance > 1)
+		// Batched 2x delivery alternates a short intra-marker gap and a
+		// long marker-boundary gap. Compare each with its own history.
+		const uint64_t expected = advance ? frame_gap : gap;
+		// A 1.4 ms repeat can take 3.5 ms without losing a picture. Treat
+		// it as the same burst when both samples are short relative to
+		// the group boundary. Uniform delivery still checks both gaps.
+		const bool burst = !advance && frame_gap >= 12000 &&
+			expected <= frame_gap / 4 && dt <= frame_gap / 4;
+		const bool timing_break = !burst && expected && (dt < expected * 2 / 3 || dt > expected * 3 / 2);
+		if (!seen || us <= last_us || dt > 60000 || advance > 1 || timing_break)
 		{
 			*this = {};
 			seen = 1;
@@ -52,18 +62,17 @@ struct Tracker
 			return {true, index};
 		}
 
-		// A time discontinuity resets the camera phase, never the user's mode.
-		const bool even = gap && dt >= gap * 2 / 3 && dt <= gap * 3 / 2;
-
 		// A 1,2,2,3 marker sequence still represents four pairs. While
-		// delivery is even, keep stepping until six full pairs disagree.
-		// Reacquire sooner on a timing break or an impossible camera step.
+		// delivery follows either cadence, keep stepping until six full
+		// pairs disagree. An unobservable drop has the same marker sequence;
+		// fallback reacquires after two pairs, continuity after six.
 		short_run.advance(advance != 0, seen, 2);
 		continuous.advance(advance != 0, seen, 6);
-		if (!even || continuous.step == unknown) continuous = short_run;
+		if (continuous.step == unknown) continuous = short_run;
 
 		seen = advance ? 1 : (seen < 4 ? seen + 1 : 4);
-		gap = even ? (gap * 7 + dt) / 8 : (dt >= 3000 && dt <= 30000 ? dt : 0);
+		uint64_t &cadence = advance ? frame_gap : gap;
+		cadence = cadence ? (cadence * 7 + dt) / 8 : dt;
 		marker = index;
 		last_us = us;
 		return {true, index, continuous.step, short_run.step};

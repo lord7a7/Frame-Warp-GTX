@@ -1,5 +1,7 @@
 # FrameWarp settings and technical notes
 
+> **Upstream RTX documentation.** For the GTX beta, follow the [GTX setup guide](GTX-SETUP.md) and [GTX build instructions](GTX-VALIDATION.md#build-and-test).
+
 [Back to FrameWarp](../README.md) · [Base FPS timing](base-fps.md) · [Build instructions](#building-from-source)
 
 The NVIDIA runtime `nvngx_latewarp.dll` performs the warp. FrameWarp supplies the camera, depth and HUD data and chooses the input sample for each picture. The runtime wrapper comes from [reflex2-warp-lab](https://github.com/chasmlol/reflex2-warp-lab). Cyberpunk supplies the frame generation runtime.
@@ -46,7 +48,7 @@ Extra frames repeatedly warp the latest finished picture to a newer aim in a sep
 
 ## DLSS 5 startup helper
 
-Use this only for the [RenoDX DLSS 5 startup problem](../README.md#hdr-and-renodx). With Cyberpunk closed, place `00-FrameWarp-NGX-Compat.addon64` next to `FrameWarp.addon64` and `renodx-dlss5.addon64` in `bin\x64`. Keep all three filenames exactly as shown. The helper checks for Cyberpunk and these two add-ons by filename.
+Use this only for the [RenoDX DLSS 5 startup problem](https://github.com/chasmlol/reflex2-framewarp-reshade/blob/v0.6.0/README.md#hdr-and-renodx). With Cyberpunk closed, place `00-FrameWarp-NGX-Compat.addon64` next to `FrameWarp.addon64` and `renodx-dlss5.addon64` in `bin\x64`. Keep all three filenames exactly as shown. The helper checks for Cyberpunk and these two add-ons by filename.
 
 On startup it retains references to already-loaded game copies of `nvngx_dlss.dll`, `nvngx_dlssd.dll` and `nvngx_latewarp.dll` until the process exits. Check `ReShade.log` for `[FrameWarp NGX compatibility]` and `holding 3/3`. This workaround may affect other tools that replace or unload those libraries during play. It doesn't install, enable or configure neural rendering.
 

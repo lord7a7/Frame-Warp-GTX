@@ -7,6 +7,12 @@ s = s.replace(read_move, 'test_get_movement(move)')
 read_timing = 'reshade::get_config_value(nullptr, "FrameWarp", "FrameGenTiming", timing)'
 assert s.count(read_timing) == 1
 s = s.replace(read_timing, 'test_get_timing(timing)')
+read_motion = 'reshade::get_config_value(nullptr, "FrameWarp", "EvenWorldMotion", even)'
+assert s.count(read_motion) == 1
+s = s.replace(read_motion, 'test_get_motion(even)')
+read_tips = 'reshade::get_config_value(nullptr, "FrameWarp", "WeaponTips", tips)'
+assert s.count(read_tips) == 1
+s = s.replace(read_tips, 'test_get_tips(tips)')
 s=s.replace('reshade::log::message(reshade::log::level::info, text);','(void)text;')
 start=s.index('static std::wstring beside(')
 end=s.index('\n}',start)+2
