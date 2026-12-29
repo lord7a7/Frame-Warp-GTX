@@ -1,0 +1,11 @@
+; Merge these values into [FrameWarp] in ReShade.ini with the game closed.
+; Keep other sections. The reference run enabled generation in the OptiScaler tab.
+; To use that same session control, enable "Allow generated frames during warp"
+; after launch. The ReShade "Frame generation" checkbox persists the choice.
+[FrameWarp]
+BigCounter=1
+EdgeBlur=0.3
+ExtraFps=0
+FrameGenMult=2
+FrameGenTiming=1
+InputDelay=10

@@ -4,8 +4,6 @@ rem Needs Visual Studio 2022 or newer (or its Build Tools) with "Desktop develop
 rem plus Git with Git LFS.
 setlocal
 
-call "%~dp0scripts\fetch-deps.bat" || exit /b 1
-
 set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
 if not exist "%VSWHERE%" (
     echo Visual Studio was not found. Install Visual Studio or its Build Tools with the C++ workload.
@@ -21,8 +19,19 @@ rem Newer Visual Studio versions call vswhere from inside vcvars and expect it o
 set "PATH=%PATH%;%ProgramFiles(x86)%\Microsoft Visual Studio\Installer"
 call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat" >nul || exit /b 1
 
+if /i "%~1"=="--gtx" (
+    call "%~dp0scripts\fetch-deps.bat" --gtx || exit /b 1
+) else (
+    call "%~dp0scripts\fetch-deps.bat" || exit /b 1
+)
 cd /d "%~dp0"
 if not exist build mkdir build
+if /i "%~1"=="--gtx" (
+    cl /nologo /std:c++20 /O2 /EHsc /MD /LD /W3 /permissive- gtx\OptiTab.cpp /Fo:build\ /Fe:build\FrameWarpMenu.asi /link /NOLOGO /IMPLIB:build\FrameWarpMenu.lib || exit /b 1
+    cl /nologo /std:c++20 /O2 /EHsc /MD /LD /W3 /permissive- /D_CRT_SECURE_NO_WARNINGS /DFRAMEWARP_GTX /I deps\reshade\include /I deps\imgui src\framewarp.cpp src\latewarp.cpp gtx\backend.cpp /Fo:build\ /Fe:build\FrameWarpGTX.addon64 /link /NOLOGO /IMPLIB:build\framewarpgtx.lib d3d12.lib d3dcompiler.lib dxgi.lib dxguid.lib user32.lib advapi32.lib version.lib || exit /b 1
+    echo Built %~dp0build\FrameWarpGTX.addon64
+    exit /b 0
+)
 if /i "%~1"=="--ngx-compat" (
     rem Separate opt-in workaround for the RenoDX DLSS 5 startup crash.
     cl /nologo /std:c++20 /O2 /LD /MD /EHsc /W3 /permissive- /I deps\reshade\include src\ngx_compat.cpp /Fo:build\ /Fe:build\00-FrameWarp-NGX-Compat.addon64 /link /NOLOGO /IMPLIB:build\ngx_compat.lib || exit /b 1

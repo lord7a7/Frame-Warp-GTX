@@ -1,5 +1,6 @@
 #include <DirectXMath.h>
 #include "latewarp.h"
+#ifndef FRAMEWARP_GTX
 #include <nvsdk_ngx.h>
 #include <cstdio>
 #include <cstring>
@@ -64,6 +65,7 @@ void Latewarp::releaseFeature() {
     }
     width_ = height_ = 0;
 }
+#endif
 
 void Latewarp::buildMatrixBuffer(float out[32], const float* targetWorldToView, const float* targetViewToClip, const float* renderedWorldToView,
                                  const float* renderedViewToClip) {
@@ -78,6 +80,7 @@ void Latewarp::buildMatrixBuffer(float out[32], const float* targetWorldToView, 
     XMStoreFloat4x4(reinterpret_cast<XMFLOAT4X4*>(out + 16), XMMatrixInverse(nullptr, m));
 }
 
+#ifndef FRAMEWARP_GTX
 bool Latewarp::evaluate(ID3D12GraphicsCommandList* list, const WarpInputs& in) {
     if (!supported_) return false;
     if (!in.colour || !in.depth || !in.output || !in.renderedWorldToView || !in.renderedViewToClip || !in.targetWorldToView || !in.targetViewToClip) {
@@ -134,3 +137,4 @@ bool Latewarp::evaluate(ID3D12GraphicsCommandList* list, const WarpInputs& in) {
     status_ = "ok";
     return true;
 }
+#endif

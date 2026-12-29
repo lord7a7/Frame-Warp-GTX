@@ -10,6 +10,9 @@
 #include <d3d12.h>
 #include <cstdint>
 #include <string>
+#ifdef FRAMEWARP_GTX
+#include <wrl/client.h>
+#endif
 
 struct NVSDK_NGX_Parameter;
 struct NVSDK_NGX_Handle;
@@ -58,13 +61,26 @@ public:
     uint32_t lastResult() const { return lastResult_; }
 
 private:
-    bool check(uint32_t result, const char* what);
     ID3D12Device* device_ = nullptr;
+#ifdef FRAMEWARP_GTX
+    // One table per persistent, fence-protected camera buffer (four game
+    // command allocators plus the optional extra-frame queue).
+    struct Slot {
+        ID3D12Resource* camera = nullptr;
+        Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> views;
+    } slots_[5];
+    Microsoft::WRL::ComPtr<ID3D12RootSignature> signature_;
+    Microsoft::WRL::ComPtr<ID3D12PipelineState> pipeline_;
+    bool check(HRESULT hr, const char* what);
+    uint32_t lastResult_ = 0;
+#else
+    bool check(uint32_t result, const char* what);
     NVSDK_NGX_Parameter* params_ = nullptr;
     NVSDK_NGX_Handle* feature_ = nullptr;
     uint32_t width_ = 0, height_ = 0, frameId_ = 0, lastResult_ = 0;
-    bool tried_ = false, supported_ = false;
     float mats_[4][16] = {};
+#endif
+    bool tried_ = false, supported_ = false;
     std::string status_ = "not initialised";
 };
 

@@ -1,5 +1,7 @@
 # Manual installation
 
+> **Upstream RTX documentation.** For the GTX beta, follow the [GTX setup guide](GTX-SETUP.md) and [GTX build instructions](GTX-VALIDATION.md#build-and-test).
+
 [Back to FrameWarp](../README.md) · [Release downloads](https://github.com/chasmlol/reflex2-framewarp-reshade/releases/tag/v0.6.0)
 
 **Updating an existing installation?** Close the game and replace `FrameWarp.addon64` in `Cyberpunk 2077\bin\x64`. Keep your existing runtime, ReShade, compiler files and settings. If the dependencies are missing, follow the steps below.
@@ -60,6 +62,6 @@ Cyberpunk 2077\bin\x64\
     dxil.dll
 ```
 
-Launch Cyberpunk normally. **Turn on DLSS and DLSS Frame Generation in the game's graphics settings.** Follow [First launch](../README.md#first-launch) to choose whether FrameWarp should also display generated frames.
+Launch Cyberpunk normally. **Turn on DLSS and DLSS Frame Generation in the game's graphics settings.** Follow [First launch](https://github.com/chasmlol/reflex2-framewarp-reshade/blob/v0.6.0/README.md#first-launch) to choose whether FrameWarp should also display generated frames.
 
 To uninstall, close Cyberpunk and remove `FrameWarp.addon64`. Remove only dependencies you added for FrameWarp and know no other mod uses.

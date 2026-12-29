@@ -18,3 +18,8 @@ installer/bin/
 installer/obj/
 tests/setup/bin/
 tests/setup/obj/
+
+# Local GTX release staging
+gtx/staged/
+*.asi
+*.dmp

@@ -24,6 +24,7 @@ if not exist "%DEPS%\imgui\imgui.h" (
     git -C "%DEPS%\imgui" -c advice.detachedHead=false checkout --quiet FETCH_HEAD || exit /b 1
 )
 
+if /i "%~1"=="--gtx" exit /b 0
 set "NGX=%DEPS%\Streamline\external\ngx-sdk"
 if not exist "%NGX%\include\nvsdk_ngx.h" (
     echo Fetching the NGX SDK from NVIDIA's Streamline repository ...
